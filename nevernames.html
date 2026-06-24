@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор имён — Питер Пэн</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a120b;
+    --parchment: #f0e6c8;
+    --parchment-dark: #d4c49a;
+    --parchment-deep: #b5a070;
+    --rust: #8b3a1a;
+    --rust-light: #c05a30;
+    --ocean: #1a3a5c;
+    --ocean-light: #2a5580;
+    --feather: #4a7c3f;
+    --gold: #b8860b;
+    --gold-light: #d4a520;
+    --shadow: rgba(10,5,0,0.6);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background-color: #0d0a06;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+    font-family: 'IM Fell English', Georgia, serif;
+    color: var(--parchment);
+    overflow-x: hidden;
+  }
+
+  .sea-lines {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .sea-lines::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -20%;
+    width: 140%; height: 200%;
+    background: repeating-linear-gradient(
+      175deg,
+      transparent,
+      transparent 40px,
+      rgba(26,58,92,0.06) 40px,
+      rgba(26,58,92,0.06) 41px
+    );
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .compass-rose {
+    font-size: 48px;
+    line-height: 1;
+    margin-bottom: 16px;
+    filter: sepia(1) brightness(0.8);
+    animation: slowSpin 30s linear infinite;
+    display: inline-block;
+  }
+
+  @keyframes slowSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(20px, 4vw, 32px);
+    color: var(--gold-light);
+    text-shadow: 0 2px 12px rgba(180,130,10,0.4);
+    letter-spacing: 0.04em;
+    line-height: 1.3;
+  }
+
+  .subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    color: var(--parchment-deep);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 24px 0;
+    color: var(--parchment-deep);
+    font-size: 18px;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--parchment-deep), transparent);
+  }
+
+  .mode-tabs {
+    display: flex;
+    gap: 0;
+    border: 1.5px solid var(--parchment-deep);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .mode-btn {
+    flex: 1;
+    padding: 14px 12px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    letter-spacing: 0.08em;
+    color: var(--parchment-deep);
+    transition: all 0.25s;
+    position: relative;
+  }
+
+  .mode-btn:first-child { border-right: 1px solid var(--parchment-deep); }
+
+  .mode-btn.active.pirate {
+    background: var(--ocean);
+    color: var(--parchment);
+  }
+
+  .mode-btn.active.native {
+    background: var(--feather);
+    color: var(--parchment);
+  }
+
+  .mode-btn:not(.active):hover {
+    background: rgba(240,230,200,0.06);
+    color: var(--parchment);
+  }
+
+  .mode-icon { font-size: 20px; display: block; margin-bottom: 4px; }
+
+  .panel {
+    background: rgba(240,230,200,0.04);
+    border: 1px solid rgba(240,230,200,0.12);
+    border-radius: 6px;
+    padding: 28px 24px;
+    margin-bottom: 24px;
+  }
+
+  .section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--parchment-deep);
+    margin-bottom: 14px;
+  }
+
+  .complexity-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+
+  .complexity-btn {
+    flex: 1;
+    padding: 10px 8px;
+    background: transparent;
+    border: 1px solid rgba(240,230,200,0.2);
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'IM Fell English', Georgia, serif;
+    font-size: 13px;
+    color: var(--parchment-dark);
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .complexity-btn:hover { border-color: var(--parchment-deep); color: var(--parchment); }
+
+  .complexity-btn.active.pirate-mode {
+    background: rgba(26,58,92,0.5);
+    border-color: var(--ocean-light);
+    color: var(--parchment);
+  }
+
+  .complexity-btn.active.native-mode {
+    background: rgba(74,124,63,0.4);
+    border-color: var(--feather);
+    color: var(--parchment);
+  }
+
+  .complexity-dot { font-size: 10px; display: block; margin-bottom: 3px; letter-spacing: 2px; }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .option-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--parchment-dark);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .option-row input[type="checkbox"] {
+    width: 16px; height: 16px;
+    cursor: pointer;
+    accent-color: var(--gold);
+  }
+
+  .generate-btn {
+    width: 100%;
+    padding: 18px;
+    background: transparent;
+    border: 2px solid var(--gold);
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Cinzel', serif;
+    font-size: 16px;
+    letter-spacing: 0.12em;
+    color: var(--gold-light);
+    text-transform: uppercase;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 28px;
+  }
+
+  .generate-btn::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 0; height: 0;
+    background: rgba(180,130,10,0.15);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.4s, height 0.4s;
+  }
+
+  .generate-btn:hover::before { width: 500px; height: 200px; }
+  .generate-btn:hover { border-color: var(--gold-light); color: #f0c040; }
+  .generate-btn:active { transform: scale(0.98); }
+
+  .result-area {
+    min-height: 120px;
+    border: 1px solid rgba(240,230,200,0.1);
+    border-radius: 6px;
+    background: rgba(0,0,0,0.3);
+    padding: 24px;
+    text-align: center;
+    position: relative;
+  }
+
+  .result-name {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(22px, 5vw, 36px);
+    color: var(--parchment);
+    line-height: 1.3;
+    margin-bottom: 8px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.4s, transform 0.4s;
+  }
+
+  .result-name.show { opacity: 1; transform: translateY(0); }
+
+  .result-meaning {
+    font-style: italic;
+    color: var(--parchment-deep);
+    font-size: 15px;
+    opacity: 0;
+    transition: opacity 0.4s 0.15s;
+  }
+
+  .result-meaning.show { opacity: 1; }
+
+  .result-tribe {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--feather);
+    margin-bottom: 10px;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .result-tribe.show { opacity: 1; }
+
+  .result-placeholder {
+    color: var(--parchment-deep);
+    font-style: italic;
+    font-size: 15px;
+    padding-top: 16px;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 12px; right: 12px;
+    background: rgba(240,230,200,0.06);
+    border: 1px solid rgba(240,230,200,0.15);
+    border-radius: 4px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--parchment-deep);
+    transition: all 0.2s;
+    opacity: 0;
+  }
+
+  .copy-btn.show { opacity: 1; }
+  .copy-btn:hover { color: var(--parchment); border-color: var(--parchment-deep); background: rgba(240,230,200,0.1); }
+  .copy-btn.copied { color: var(--gold-light); border-color: var(--gold); }
+
+  .history-section { margin-top: 32px; }
+
+  .history-label {
+    font-family: 'Cinzel', serif;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--parchment-deep);
+    margin-bottom: 10px;
+  }
+
+  .history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 30px;
+  }
+
+  .history-pill {
+    background: rgba(240,230,200,0.05);
+    border: 1px solid rgba(240,230,200,0.12);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 13px;
+    color: var(--parchment-dark);
+    cursor: pointer;
+    transition: all 0.15s;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .history-pill:hover { background: rgba(240,230,200,0.1); color: var(--parchment); }
+
+  @keyframes fadeIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+  footer {
+    text-align: center;
+    color: rgba(212,196,154,0.35);
+    font-size: 12px;
+    margin-top: 48px;
+    font-style: italic;
+  }
+
+  .shake { animation: shake 0.4s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    60% { transform: translateX(6px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="sea-lines"></div>
+
+<div class="page">
+  <header>
+    <div class="compass-rose">✦</div>
+    <h1>Генератор Имён<br>Нетландии</h1>
+    <p class="subtitle">По мотивам повести «Питер Пэн»</p>
+  </header>
+
+  <div class="divider">⚓</div>
+
+  <div class="mode-tabs">
+    <button class="mode-btn active pirate" id="btnPirate" onclick="setMode('pirate')">
+      <span class="mode-icon">☠</span>
+      Пираты
+    </button>
+    <button class="mode-btn native" id="btnNative" onclick="setMode('native')">
+      <span class="mode-icon">🪶</span>
+      Индейцы
+    </button>
+  </div>
+
+  <div class="panel">
+    <div class="section-label">Сложность имени</div>
+    <div class="complexity-row">
+      <button class="complexity-btn active pirate-mode" onclick="setComplexity(1)" data-level="1">
+        <span class="complexity-dot">●</span>Простое
+      </button>
+      <button class="complexity-btn" onclick="setComplexity(2)" data-level="2">
+        <span class="complexity-dot">● ●</span>Среднее
+      </button>
+      <button class="complexity-btn" onclick="setComplexity(3)" data-level="3">
+        <span class="complexity-dot">● ● ●</span>Эпическое
+      </button>
+    </div>
+
+    <div class="section-label" id="optionsLabel">Настройки пирата</div>
+    <div class="options-grid" id="pirateOptions">
+      <label class="option-row">
+        <input type="checkbox" id="optRank" checked> Звание (Капитан / Боцман…)
+      </label>
+      <label class="option-row">
+        <input type="checkbox" id="optNickname" checked> Прозвище
+      </label>
+      <label class="option-row">
+        <input type="checkbox" id="optOrigin"> Происхождение
+      </label>
+      <label class="option-row">
+        <input type="checkbox" id="optWeapon"> Фирменное оружие
+      </label>
+    </div>
+
+    <div class="options-grid" id="nativeOptions" style="display:none;">
+      <label class="option-row">
+        <input type="checkbox" id="optTranslation" checked> Перевод имени
+      </label>
+      <label class="option-row">
+        <input type="checkbox" id="optTribe" checked> Название племени
+      </label>
+      <label class="option-row">
+        <input type="checkbox" id="optRealBased"> Только реальные племена
+      </label>
+    </div>
+  </div>
+
+  <button class="generate-btn" id="generateBtn" onclick="generate()">
+    ⚔ Сгенерировать имя
+  </button>
+
+  <div class="result-area" id="resultArea">
+    <button class="copy-btn" id="copyBtn" onclick="copyName()">Скопировать</button>
+    <div class="result-placeholder" id="placeholder">Нажми на кнопку выше — и судьба назовёт тебя...</div>
+    <div class="result-tribe" id="resultTribe"></div>
+    <div class="result-name" id="resultName"></div>
+    <div class="result-meaning" id="resultMeaning"></div>
+  </div>
+
+  <div class="history-section">
+    <div class="history-label">Недавние имена</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+
+  <footer>
+    Все персонажи вымышлены. Вдохновлено «Питером Пэном» Дж. М. Барри.
+  </footer>
+</div>
+
+<script>
+let currentMode = 'pirate';
+let currentComplexity = 1;
+let lastGeneratedName = '';
+const history = [];
+
+// ─── ДАННЫЕ ─────────────────────────────────────────────────────────────────
+
+const pirates = {
+  ranks: ['Капитан', 'Боцман', 'Старпом', 'Юнга', 'Квартирмейстер', 'Канонир', 'Штурман'],
+  firstNames: {
+    1: ['Джек', 'Рик', 'Том', 'Карл', 'Люк', 'Эд', 'Уилл', 'Сэм', 'Нед', 'Флинт', 'Дрейк', 'Хью', 'Барт', 'Зик'],
+    2: ['Рэйвен', 'Торвальд', 'Дункан', 'Корнелий', 'Леонард', 'Бенедикт', 'Реджинальд', 'Артур', 'Сильвестр', 'Дармон', 'Вернон', 'Агнар'],
+    3: ['Мальтазар', 'Эбернат', 'Корвалан', 'Зефирон', 'Балтазар', 'Мелькиор', 'Торагамон', 'Венедиктус', 'Аркагант', 'Северьян']
+  },
+  nicknames: {
+    1: ['Кривой', 'Рыжий', 'Злой', 'Тихий', 'Толстый', 'Быстрый', 'Старый', 'Чёрный', 'Хромой', 'Меткий'],
+    2: ['Железный', 'Кровавый', 'Безмолвный', 'Безжалостный', 'Одноглазый', 'Медный', 'Голодный', 'Ледяной', 'Грозовой', 'Беспощадный'],
+    3: ['Похититель Ветров', 'Гроза Морей', 'Тот Кого Боятся', 'Пожиратель Звёзд', 'Сокрушитель Флотов', 'Ужас Семи Морей']
+  },
+  origins: ['с Карибов', 'из Тортуги', 'с Бермуд', 'из Марселя', 'с Багам', 'из Лагоса', 'с Мадагаскара', 'из ниоткуда'],
+  weapons: [
+    'с любимым тесаком Смертью', 'и двумя пистолями в сапогах',
+    'с пушечным ядром на цепи', 'и отравленным кинжалом',
+    'с мушкетом без промаха', 'и абордажной саблей Кракена'
+  ]
+};
+
+const natives = {
+  realTribes: [
+    { name: 'Ацтеки', lang: 'nahuatl' },
+    { name: 'Майя', lang: 'maya' },
+    { name: 'Инки', lang: 'quechua' },
+    { name: 'Чероки', lang: 'cherokee' },
+    { name: 'Сиу', lang: 'sioux' },
+    { name: 'Апачи', lang: 'apache' }
+  ],
+  fictionalTribes: [
+    'Племя Алого Орла', 'Дети Ветра', 'Народ Серебряной Реки',
+    'Племя Кричащей Совы', 'Хранители Огненных Гор', 'Племя Трёх Лун',
+    'Народ Танцующих Вод', 'Дети Бирюзового Неба'
+  ],
+  namesByLang: {
+    nahuatl: {
+      1: [['Коатль','Змея'],['Тонал','Душа'],['Шочитль','Цветок'],['Куитль','Орёл'],['Мецтли','Луна'],['Ясотль','Богатство']],
+      2: [['Куаутли','Орёл Войны'],['Тецкатль','Зеркало Богов'],['Тлалок','Дождь Небес'],['Шочикетль','Нефритовый Цветок'],['Йолотли','Сердце Земли']],
+      3: [['Тлалтекутли','Владыка Земли'],['Ипальнемоани','Тот Кем Живут Все'],['Шипетотек','Наш Владыка Ободранный'],['Тецкатлипока','Дымящееся Зеркало']]
+    },
+    maya: {
+      1: [['Ах','Свет'],['Ишель','Луна'],['Бакаб','Страж'],['Кучан','Орёл'],['Наль','Кукуруза'],['Ях','Ветер']],
+      2: [['Ицамна','Владыка Небес'],['Чаак','Повелитель Дождя'],['Хун-Ахпу','Господин Охоты'],['Иш-Чель','Богиня Луны'],['Болон-Йокте','Девять Шагов']],
+      3: [['Хунаб-Ку','Единый Бог Вселенной'],['Иш-Таб','Богиня Верёвки и Петли'],['Куку-Мац','Пернатый Змей Радуги']]
+    },
+    quechua: {
+      1: [['Коя','Луна'],['Инти','Солнце'],['Мамани','Сокол'],['Уарми','Женщина'],['Аяр','Дикий'],['Коча','Озеро']],
+      2: [['Уаскар','Верёвка Солнца'],['Пачакутек','Переворачивающий Мир'],['Синчи Рока','Мудрый Вождь'],['Тупак Инка','Царственный Инка']],
+      3: [['Пача Мама','Мать Всей Земли'],['Уайна Капак','Молодой Могущественный'],['Манко Капак','Первый Сын Солнца']]
+    },
+    cherokee: {
+      1: [['Аяли','Деньги'],['Уни','Ты'],['Аги','Я'],['Ойя','Поток'],['Эла','Земля'],['Нуда','Звезда']],
+      2: [['Ама Эквайи','Зеркало Воды'],['Га-до-си','Вечно Бегущий'],['Ди-хали','Он Кричит'],['Ойя-Гэла','Быстрая Вода']],
+      3: [['Уне-га Га-до-хи','Белый Охотник На Рассвете'],['Тла-ну-ва Гани-га','Орёл Что Видит Дальше Всех']]
+    },
+    sioux: {
+      1: [['Вакан','Священный'],['Тате','Ветер'],['Вийо','Женщина'],['Чапа','Бобёр'],['Хан','Ночь'],['Мато','Медведь']],
+      2: [['Тасунка Витко','Безумная Лошадь'],['Махпия Лута','Красное Облако'],['Сункала','Маленький Волк'],['Хинхан','Голос Совы']],
+      3: [['Тате Омани','Странник Ветров Всех Сторон'],['Вакан Танка','Великий Священный Дух'],['Матохешила','Медведь Что Стоит Один']]
+    },
+    apache: {
+      1: [['Дейза','Солнце'],['Ши','Я'],['Тзе','Камень'],['Хаш','Вода'],['Гоцей','Быстрый'],['Наде','Женщина']],
+      2: [['Джероним','Тот Кто Зевает'],['Кочис','Твёрдый Как Дерево'],['Виктарио','Победитель Ветра'],['Манга-Колорада','Красный Рукав']],
+      3: [['Хаш-Кэ Гиила','Тот Кто Злится Но Молчит'],['Тзе-Го-Джуни','Мало Воды В Горах']]
+    }
+  },
+  fictional: {
+    1: {
+      syllables: ['ко','та','ма','ши','ку','ва','на','яу','ло','ти','ки','ра','во','це','ах','иш','эл'],
+      suffixes: ['а','о','и','ай','эль','аль','ок'],
+      meanings: ['Ветер','Вода','Огонь','Луна','Звезда','Земля','Орёл','Олень','Лиса','Дождь']
+    },
+    2: {
+      patterns: [
+        [['Быстрый','Сильный','Храбрый','Гордый','Мудрый','Тихий','Дикий','Смелый'], [' Орёл',' Олень',' Волк',' Ветер',' Медведь',' Сокол',' Ягуар',' Гром']],
+        [['Крыло','Голос','Глаз','Коготь','Танец','Следы','Песня'], [' Орла',' Ветра',' Луны',' Воды',' Огня',' Звезды',' Рассвета']]
+      ],
+      meanings: ['Защитник леса','Голос предков','Дух воды','Страж ночи','Посланник неба']
+    },
+    3: {
+      prefixes: ['Орёл Что','Ветер Что','Луна Что','Река Что','Сердце Что','Голос Что'],
+      middles: [' Видит',' Поёт',' Помнит',' Несёт',' Хранит'],
+      suffixes: [' Дальше Горизонта',' Сквозь Бурю',' Тайны Предков',' Свет Всем',' Силу Земли'],
+      meanings: ['Носитель древней мудрости','Хранитель памяти племени','Тот кто слышит голоса предков']
+    }
+  }
+};
+
+// ─── ЛОГИКА ─────────────────────────────────────────────────────────────────
+
+function rand(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function generatePirateName() {
+  const complexity = currentComplexity;
+  const useRank = document.getElementById('optRank').checked;
+  const useNick = document.getElementById('optNickname').checked;
+  const useOrigin = document.getElementById('optOrigin').checked;
+  const useWeapon = document.getElementById('optWeapon').checked;
+
+  const firstName = rand(pirates.firstNames[complexity]);
+  const nickname = rand(pirates.nicknames[complexity]);
+
+  let parts = [];
+  if (useRank && complexity >= 1) parts.push(rand(pirates.ranks));
+  if (useNick && complexity >= 2) {
+    parts.push(nickname);
+    parts.push(firstName);
+  } else {
+    parts.push(firstName);
+    if (useNick && complexity === 1) parts.push(`"${nickname}"`);
+  }
+
+  let name = parts.join(' ');
+
+  let suffix = '';
+  if (useOrigin && complexity >= 2) suffix += ' ' + rand(pirates.origins);
+  if (useWeapon && complexity === 3) suffix += ', ' + rand(pirates.weapons);
+
+  return { name: name + suffix, meaning: '', tribe: '' };
+}
+
+function generateNativeName() {
+  const complexity = currentComplexity;
+  const showTranslation = document.getElementById('optTranslation').checked;
+  const showTribe = document.getElementById('optTribe').checked;
+  const realOnly = document.getElementById('optRealBased').checked;
+
+  const useReal = realOnly || Math.random() < 0.4;
+
+  let name = '', meaning = '', tribe = '';
+
+  if (useReal) {
+    const tribeObj = rand(natives.realTribes);
+    const langData = natives.namesByLang[tribeObj.lang];
+    const entries = langData[complexity];
+    const entry = rand(entries);
+    name = entry[0];
+    meaning = showTranslation ? entry[1] : '';
+    tribe = showTribe ? tribeObj.name : '';
+  } else {
+    if (complexity === 1) {
+      const d = natives.fictional[1];
+      const s1 = rand(d.syllables);
+      const s2 = rand(d.syllables);
+      name = (s1.charAt(0).toUpperCase() + s1.slice(1)) + s2 + rand(d.suffixes);
+      meaning = showTranslation ? rand(d.meanings) : '';
+    } else if (complexity === 2) {
+      const d = natives.fictional[2];
+      const pattern = rand(d.patterns);
+      name = rand(pattern[0]) + rand(pattern[1]);
+      meaning = showTranslation ? rand(d.meanings) : '';
+    } else {
+      const d = natives.fictional[3];
+      name = rand(d.prefixes) + rand(d.middles) + rand(d.suffixes);
+      meaning = showTranslation ? rand(d.meanings) : '';
+    }
+    tribe = showTribe ? rand(natives.fictionalTribes) : '';
+  }
+
+  return { name, meaning, tribe };
+}
+
+function generate() {
+  const btn = document.getElementById('generateBtn');
+  btn.classList.add('shake');
+  setTimeout(() => btn.classList.remove('shake'), 400);
+
+  const result = currentMode === 'pirate' ? generatePirateName() : generateNativeName();
+  lastGeneratedName = result.name;
+
+  const nameEl = document.getElementById('resultName');
+  const meaningEl = document.getElementById('resultMeaning');
+  const tribeEl = document.getElementById('resultTribe');
+  const placeholder = document.getElementById('placeholder');
+  const copyBtn = document.getElementById('copyBtn');
+
+  nameEl.classList.remove('show');
+  meaningEl.classList.remove('show');
+  tribeEl.classList.remove('show');
+
+  setTimeout(() => {
+    placeholder.style.display = 'none';
+    tribeEl.textContent = result.tribe || '';
+    nameEl.textContent = result.name;
+    meaningEl.textContent = result.meaning ? '«' + result.meaning + '»' : '';
+
+    nameEl.classList.add('show');
+    if (result.tribe) tribeEl.classList.add('show');
+    if (result.meaning) meaningEl.classList.add('show');
+    copyBtn.classList.add('show');
+  }, 100);
+
+  addToHistory(result.name);
+}
+
+function addToHistory(name) {
+  if (history.includes(name)) return;
+  history.unshift(name);
+  if (history.length > 10) history.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  list.innerHTML = history.map(n =>
+    `<span class="history-pill" onclick="showFromHistory('${n.replace(/'/g,"\\'")}')">` + n + '</span>'
+  ).join('');
+}
+
+function showFromHistory(name) {
+  lastGeneratedName = name;
+  const nameEl = document.getElementById('resultName');
+  const meaningEl = document.getElementById('resultMeaning');
+  const tribeEl = document.getElementById('resultTribe');
+  const placeholder = document.getElementById('placeholder');
+  const copyBtn = document.getElementById('copyBtn');
+
+  placeholder.style.display = 'none';
+  nameEl.classList.remove('show');
+  meaningEl.classList.remove('show');
+  tribeEl.classList.remove('show');
+  tribeEl.textContent = '';
+  meaningEl.textContent = '';
+
+  setTimeout(() => {
+    nameEl.textContent = name;
+    nameEl.classList.add('show');
+    copyBtn.classList.add('show');
+  }, 50);
+}
+
+function copyName() {
+  if (!lastGeneratedName) return;
+  navigator.clipboard.writeText(lastGeneratedName).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.textContent = 'Скопировано!';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      btn.textContent = 'Скопировать';
+      btn.classList.remove('copied');
+    }, 1800);
+  });
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('btnPirate').className = 'mode-btn' + (mode === 'pirate' ? ' active pirate' : ' pirate');
+  document.getElementById('btnNative').className = 'mode-btn' + (mode === 'native' ? ' active native' : ' native');
+  document.getElementById('pirateOptions').style.display = mode === 'pirate' ? 'grid' : 'none';
+  document.getElementById('nativeOptions').style.display = mode === 'native' ? 'grid' : 'none';
+  document.getElementById('optionsLabel').textContent = mode === 'pirate' ? 'Настройки пирата' : 'Настройки индейца';
+  document.getElementById('generateBtn').textContent = mode === 'pirate' ? '⚔ Сгенерировать имя' : '🪶 Сгенерировать имя';
+  updateComplexityButtons();
+  resetResult();
+}
+
+function setComplexity(level) {
+  currentComplexity = level;
+  updateComplexityButtons();
+  resetResult();
+}
+
+function updateComplexityButtons() {
+  document.querySelectorAll('.complexity-btn').forEach(btn => {
+    btn.className = 'complexity-btn';
+    if (parseInt(btn.dataset.level) === currentComplexity) {
+      btn.className += ' active ' + (currentMode === 'pirate' ? 'pirate-mode' : 'native-mode');
+    }
+  });
+}
+
+function resetResult() {
+  const nameEl = document.getElementById('resultName');
+  nameEl.classList.remove('show');
+  document.getElementById('resultMeaning').classList.remove('show');
+  document.getElementById('resultTribe').classList.remove('show');
+  document.getElementById('copyBtn').classList.remove('show');
+  document.getElementById('placeholder').style.display = 'block';
+  lastGeneratedName = '';
+}
+</script>
+</body>
+</html>
